@@ -18,5 +18,5 @@ Estimates only, not financial advice.
 ## Notes
 
 - Rent data covers Georgia ZIPs only. Elsewhere, enter the rent yourself.
-- The waitlist form doesn't save sign-ups yet. It needs a free form service before launch.
+- Waitlist sign-ups go to the "Property Verdict Waitlist" Google Form (see its Responses tab).
 - Hosting: GitHub Pages (Settings > Pages > Deploy from branch `main`, folder `/`).
