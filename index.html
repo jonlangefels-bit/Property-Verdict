@@ -210,7 +210,7 @@ footer p{max-width:95ch}
 
 <section class="band wl" id="waitlist"><div class="wrap">
   <h2>Let the GO deals come to you</h2>
-  <p class="lede">Property Verdict Alerts checks every new listing in your ZIP codes and emails you only the ones that pass. Join the waitlist for early access.</p>
+  <p class="lede">Property Verdict Alerts checks every new listing in your ZIP codes and emails you only the ones that pass. Join the waitlist for early access. We only use your email for Property Verdict updates.</p>
   <form id="wf">
     <label>Email<input id="wEmail" type="email" required autocomplete="email"></label>
     <label>ZIP codes<input id="wZips" placeholder="30144, 30060"></label>
@@ -460,20 +460,26 @@ $("copy").addEventListener("click", async () => {
     `Best loan: ${b.name}\nCash flow: ${usd(b.cf)}/mo (fully rented)\nCash needed: ${usd(b.cash)}\nDSCR: ${b.dscr >= 99 ? "no loan" : b.dscr.toFixed(2) + "x"}\nBreak-even price: ${usd(b.maxOffer)}\nChecked on Property Verdict. Estimate only, not advice.`;
   try { await navigator.clipboard.writeText(t); $("copied").textContent = "Copied."; } catch (e) { $("copied").textContent = "Copying was blocked. Select the numbers and copy them instead."; }
 });
-// waitlist: saved to the page's database when available
-let db = null, user = null;
-if (window.claude && claude.use) { claude.use("db").then(d => db = d).catch(() => {}); claude.use("user").then(u => user = u).catch(() => {}); }
+// waitlist: each sign-up is sent to a Google Form (responses land in the form owner's Google account)
+const WAITLIST_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSe9fV7V-QxlxQjdPRXEIgd7HXsIj19KcSz8OGGcsE-wRAOMhQ/formResponse";
 $("wf").addEventListener("submit", async e => {
   e.preventDefault();
-  const email = $("wEmail").value.trim(), msg = $("wMsg");
+  const email = $("wEmail").value.trim(), msg = $("wMsg"), btn = e.submitter || $("wf").querySelector("button");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Please enter a valid email."; return; }
-  if (!db || !user) { msg.textContent = "Sign-ups aren't connected in this preview yet, so nothing was saved."; return; }
+  const f = new URLSearchParams({
+    "entry.1274067690": email,
+    "entry.306564750": $("wZips").value.trim().slice(0, 200),
+    "entry.1071057930": num("wMax") ? String(num("wMax")) : "",
+    "entry.807747405": mode === "owner" ? "Owner-occupant" : "Investor"
+  });
+  btn.disabled = true; msg.textContent = "Saving...";
   try {
-    const id = await user.id();
-    await db.doc("waitlist/" + id).set({ email, zips: $("wZips").value.trim().slice(0, 200), maxPrice: num("wMax"), mode, at: new Date().toISOString(),
-      lastDeal: last ? { zip: last.x.zip, price: last.x.price, verdict: last.a.verdict } : null });
+    // Google Forms doesn't allow reading the reply from another site, so a sent request counts as saved.
+    await fetch(WAITLIST_FORM, { method: "POST", mode: "no-cors", body: f });
     msg.textContent = "You're on the list. We'll email you when deal alerts open.";
-  } catch (err) { msg.textContent = "Couldn't save that just now. Please try again."; }
+    $("wf").reset();
+  } catch (err) { msg.textContent = "Couldn't save that just now. Please check your connection and try again."; }
+  btn.disabled = false;
 });
 load(); run();
 }
